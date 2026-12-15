@@ -1,13 +1,20 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Info, Menu, Truck, X } from 'lucide-react'
+import { Info, Menu, X } from 'lucide-react'
 import { CheckpointList } from './components/CheckpointList'
 import { ForecastBar } from './components/ForecastBar'
 import { RiskRulesModal } from './components/RiskRulesModal'
 import { RouteCards } from './components/RouteCards'
 import { RouteMap } from './components/RouteMap'
+import { SpotterLogo } from './components/SpotterLogo'
 import { TripForm } from './components/TripForm'
 import { planTrip } from './lib/api'
-import { RISK_ORDER, RISK_VISUALS, toLocalDateTimeInputValue } from './lib/risk'
+import {
+  RISK_ORDER,
+  RISK_VISUALS,
+  formatDuration,
+  formatShortTime,
+  toLocalDateTimeInputValue,
+} from './lib/risk'
 import type {
   HeatmapMetric,
   PlaceSuggestion,
@@ -183,18 +190,7 @@ export default function App() {
         }`}
       >
         <header className="flex items-center justify-between bg-[#0a3641] px-4 py-3.5 text-white shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15">
-              <Truck className="h-4 w-4 text-white" />
-            </div>
-            <div>
-              <div className="flex items-center gap-1.5">
-                <span className="h-2 w-2 rounded-full bg-[#e84a5f]" />
-                <h1 className="text-sm font-bold tracking-tight">Spotter</h1>
-              </div>
-              <p className="text-[11px] text-teal-100/80">Weather-Aware Truck Routing</p>
-            </div>
-          </div>
+          <SpotterLogo />
 
           <button
             type="button"
@@ -269,8 +265,8 @@ export default function App() {
           onSelectCheckpoint={handleSelectCheckpoint}
         />
 
-        {/* Top-left floating risk legend */}
-        <div className="pointer-events-none absolute left-4 top-14 lg:top-4 z-[450] flex flex-wrap items-center gap-1.5">
+        {/* Top-left floating risk legend & active route summary */}
+        <div className="pointer-events-none absolute left-4 right-14 top-14 lg:top-4 z-[450] flex flex-wrap items-center gap-2">
           <div className="pointer-events-auto flex items-center gap-2.5 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] font-medium text-slate-700 shadow-md backdrop-blur-md">
             {RISK_ORDER.map((slug) => (
               <span key={slug} className="inline-flex items-center gap-1">
@@ -282,6 +278,27 @@ export default function App() {
               </span>
             ))}
           </div>
+
+          {activeRoute && (
+            <div className="pointer-events-auto flex flex-wrap items-center gap-x-2.5 gap-y-0.5 rounded-xl border border-slate-200/90 bg-white/95 px-3 py-1.5 text-[11px] text-slate-700 shadow-md backdrop-blur-md tabular-nums">
+              <span className="font-semibold text-slate-900">{activeRoute.name}</span>
+              <span className="text-slate-300">|</span>
+              <span>{activeRoute.distance_miles.toLocaleString()} mi</span>
+              <span className="text-slate-300">|</span>
+              <span>{formatDuration(activeRoute.duration_minutes)}</span>
+              <span className="text-slate-300">|</span>
+              <span>ETA {formatShortTime(activeRoute.eta_utc)}</span>
+              <span
+                className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
+                  RISK_VISUALS[activeRoute.risk_summary.max_risk].bg
+                } ${RISK_VISUALS[activeRoute.risk_summary.max_risk].text} ${
+                  RISK_VISUALS[activeRoute.risk_summary.max_risk].border
+                }`}
+              >
+                {activeRoute.risk_summary.max_risk_label}
+              </span>
+            </div>
+          )}
         </div>
 
         {/* Empty state overlay before first search */}
